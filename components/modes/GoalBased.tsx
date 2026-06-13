@@ -102,7 +102,7 @@ export default function GoalBased({ currency }: Props) {
                 className="flex-1 py-2 rounded-lg text-sm font-semibold transition-all"
                 style={
                   resultMode === m
-                    ? { background: "var(--accent)", color: "#fff", boxShadow: "0 2px 8px rgba(99,102,241,0.3)" }
+                    ? { background: "var(--accent)", color: "#fff" }
                     : { color: "var(--text-3)" }
                 }
               >

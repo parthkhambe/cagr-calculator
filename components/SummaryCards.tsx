@@ -1,17 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { TrendingUp, Wallet, PiggyBank, BarChart2 } from "lucide-react";
 import { formatCompact, formatPercent, type Currency } from "@/lib/formatters";
-
-interface Metric {
-  label: string;
-  value: number;
-  isPercent?: boolean;
-  icon: React.ReactNode;
-  color: string;
-  bg: string;
-}
 
 interface SummaryCardsProps {
   finalValue: number;
@@ -21,7 +11,15 @@ interface SummaryCardsProps {
   currency: Currency;
 }
 
-function AnimatedNumber({ value, isPercent, currency }: { value: number; isPercent?: boolean; currency: Currency }) {
+function AnimatedNumber({
+  value,
+  isPercent,
+  currency,
+}: {
+  value: number;
+  isPercent?: boolean;
+  currency: Currency;
+}) {
   const [displayed, setDisplayed] = useState(value);
   const animRef = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
   const startRef = useRef<number | null>(null);
@@ -34,14 +32,11 @@ function AnimatedNumber({ value, isPercent, currency }: { value: number; isPerce
       setDisplayed(to);
       return;
     }
-
-    const duration = 600;
-
-    const animate = (timestamp: number) => {
-      if (!startRef.current) startRef.current = timestamp;
-      const elapsed = timestamp - startRef.current;
+    const duration = 550;
+    const animate = (ts: number) => {
+      if (!startRef.current) startRef.current = ts;
+      const elapsed = ts - startRef.current;
       const progress = Math.min(elapsed / duration, 1);
-      // ease out cubic
       const eased = 1 - Math.pow(1 - progress, 3);
       setDisplayed(from + (to - from) * eased);
       if (progress < 1) {
@@ -51,80 +46,112 @@ function AnimatedNumber({ value, isPercent, currency }: { value: number; isPerce
         startRef.current = null;
       }
     };
-
     if (animRef.current) cancelAnimationFrame(animRef.current);
     startRef.current = null;
     fromRef.current = from;
     animRef.current = requestAnimationFrame(animate);
-
-    return () => {
-      if (animRef.current) cancelAnimationFrame(animRef.current);
-    };
+    return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
   }, [value]);
 
-  if (isPercent) {
-    return <span>{formatPercent(displayed, 1)}</span>;
-  }
+  if (isPercent) return <span>{formatPercent(displayed, 1)}</span>;
   return <span>{formatCompact(displayed, currency)}</span>;
 }
 
-export default function SummaryCards({ finalValue, totalInvested, totalGains, returnsPercent, currency }: SummaryCardsProps) {
-  const metrics: Metric[] = [
-    {
-      label: "Final Value",
-      value: finalValue,
-      icon: <TrendingUp size={18} />,
-      color: "var(--accent)",
-      bg: "var(--accent-light)",
-    },
-    {
-      label: "Total Invested",
-      value: totalInvested,
-      icon: <Wallet size={18} />,
-      color: "var(--blue)",
-      bg: "var(--blue-bg)",
-    },
-    {
-      label: "Total Gains",
-      value: totalGains,
-      icon: <PiggyBank size={18} />,
-      color: "var(--green)",
-      bg: "var(--green-bg)",
-    },
-    {
-      label: "Returns",
-      value: returnsPercent,
-      isPercent: true,
-      icon: <BarChart2 size={18} />,
-      color: "var(--orange)",
-      bg: "var(--orange-bg)",
-    },
-  ];
-
+export default function SummaryCards({
+  finalValue,
+  totalInvested,
+  totalGains,
+  returnsPercent,
+  currency,
+}: SummaryCardsProps) {
   return (
-    <div className="grid grid-cols-2 gap-3">
-      {metrics.map((m) => (
+    <div className="flex flex-col gap-3">
+
+      {/* ── Primary result card ── */}
+      <div
+        className="rounded-2xl p-5 relative overflow-hidden"
+        style={{
+          background: "var(--bg-card)",
+          border: "1px solid var(--border)",
+          boxShadow: "var(--shadow)",
+        }}
+      >
+        {/* Decorative diagonal lines (right side) */}
         <div
-          key={m.label}
-          className="rounded-2xl p-4 flex flex-col gap-2 transition-all"
-          style={{ background: "var(--bg-card)", border: "1px solid var(--border)", boxShadow: "var(--shadow)" }}
+          className="absolute right-0 top-0 h-full w-24 pointer-events-none"
+          style={{ opacity: 0.06 }}
+          aria-hidden
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium" style={{ color: "var(--text-3)" }}>
-              {m.label}
-            </span>
-            <span
-              className="flex items-center justify-center w-8 h-8 rounded-xl"
-              style={{ background: m.bg, color: m.color }}
-            >
-              {m.icon}
-            </span>
-          </div>
-          <p className="text-xl font-bold tracking-tight" style={{ color: m.color }}>
-            <AnimatedNumber value={m.value} isPercent={m.isPercent} currency={currency} />
-          </p>
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              style={{
+                position: "absolute",
+                right: i * 14 - 10,
+                top: -20,
+                bottom: -20,
+                width: 6,
+                background: "var(--mint)",
+                transform: "rotate(-20deg)",
+              }}
+            />
+          ))}
         </div>
-      ))}
+
+        <div className="flex items-center justify-between gap-4 relative">
+          {/* Left: label + growth */}
+          <div>
+            <p className="text-xs lowercase tracking-wide" style={{ color: "var(--text-3)" }}>
+              future value
+            </p>
+            <p
+              className="text-sm font-semibold mt-1"
+              style={{ color: "var(--mint)" }}
+            >
+              +<AnimatedNumber value={returnsPercent} isPercent currency={currency} /> growth
+            </p>
+          </div>
+
+          {/* Right: big number + gains */}
+          <div className="text-right shrink-0">
+            <p className="text-2xl font-black tracking-tight" style={{ color: "var(--text-1)" }}>
+              <AnimatedNumber value={finalValue} currency={currency} />
+            </p>
+            <p className="text-xs mt-0.5" style={{ color: "var(--text-3)" }}>
+              gains :{" "}
+              <span style={{ color: "var(--mint)" }}>
+                <AnimatedNumber value={totalGains} currency={currency} />
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Secondary stats row ── */}
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          { label: "invested", value: totalInvested, color: "var(--accent)" },
+          { label: "gains", value: totalGains, color: "var(--mint)" },
+          { label: "returns", value: returnsPercent, isPercent: true, color: "var(--mint)" },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="rounded-xl p-3"
+            style={{ background: "var(--bg-card-2)", border: "1px solid var(--border)" }}
+          >
+            <p className="text-[10px] lowercase tracking-wide mb-1" style={{ color: "var(--text-3)" }}>
+              {stat.label}
+            </p>
+            <p className="text-sm font-bold font-mono" style={{ color: stat.color }}>
+              <AnimatedNumber
+                value={stat.value}
+                isPercent={stat.isPercent}
+                currency={currency}
+              />
+            </p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

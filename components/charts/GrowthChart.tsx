@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import {
-  AreaChart,
-  Area,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Legend,
+  Cell,
 } from "recharts";
 import { formatCompact, type Currency } from "@/lib/formatters";
 
@@ -18,99 +17,135 @@ interface Props {
   currency: Currency;
 }
 
-function CustomTooltip({ active, payload, label, currency }: {
+/* Dark teal = invested, mint green = gains — matching the screenshot palette */
+const COLOR_INVESTED = "#1c3b30";
+const COLOR_GAINS = "#39c48d";
+/* In dark mode we lighten the invested bar */
+const COLOR_INVESTED_DARK = "#2a5544";
+
+function CustomTooltip({
+  active,
+  payload,
+  label,
+  currency,
+}: {
   active?: boolean;
-  payload?: { value: number; name: string; color: string }[];
-  label?: string;
+  payload?: { value: number; name: string; dataKey: string }[];
+  label?: string | number;
   currency: Currency;
 }) {
   if (!active || !payload?.length) return null;
+  const invested = payload.find((p) => p.dataKey === "invested")?.value ?? 0;
+  const gains = payload.find((p) => p.dataKey === "gains")?.value ?? 0;
   return (
     <div
-      className="rounded-xl p-3 text-sm min-w-[160px]"
+      className="rounded-2xl p-3.5 text-xs min-w-[148px]"
       style={{
         background: "var(--bg-card)",
         border: "1px solid var(--border)",
         boxShadow: "var(--shadow)",
       }}
     >
-      <p className="font-semibold mb-2" style={{ color: "var(--text-2)" }}>
-        Year {label}
+      <p className="font-semibold mb-2.5 text-[11px]" style={{ color: "var(--text-3)" }}>
+        YEAR {label}
       </p>
-      {payload.map((p) => (
-        <div key={p.name} className="flex justify-between gap-4">
-          <span style={{ color: p.color }}>{p.name}</span>
-          <span className="font-mono font-bold" style={{ color: "var(--text-1)" }}>
-            {formatCompact(p.value, currency)}
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-1.5" style={{ color: "var(--text-2)" }}>
+            <span className="w-2 h-2 rounded-sm inline-block" style={{ background: COLOR_GAINS }} />
+            Gains
+          </span>
+          <span className="font-mono font-bold" style={{ color: COLOR_GAINS }}>
+            {formatCompact(gains, currency)}
           </span>
         </div>
-      ))}
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-1.5" style={{ color: "var(--text-2)" }}>
+            <span className="w-2 h-2 rounded-sm inline-block" style={{ background: "var(--accent)" }} />
+            Invested
+          </span>
+          <span className="font-mono font-bold" style={{ color: "var(--text-1)" }}>
+            {formatCompact(invested, currency)}
+          </span>
+        </div>
+        <div
+          className="flex items-center justify-between gap-3 mt-1 pt-1.5"
+          style={{ borderTop: "1px solid var(--border)" }}
+        >
+          <span style={{ color: "var(--text-3)" }}>Total</span>
+          <span className="font-mono font-bold" style={{ color: "var(--text-1)" }}>
+            {formatCompact(invested + gains, currency)}
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function GrowthChart({ data, currency }: Props) {
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const checkDark = () =>
+      setIsDark(document.documentElement.classList.contains("dark"));
+    checkDark();
+    const observer = new MutationObserver(checkDark);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
 
   if (!mounted || !data.length) {
-    return <div style={{ height: 260, background: "var(--bg-card-2)", borderRadius: 12 }} />;
+    return (
+      <div style={{ height: 240, background: "var(--bg-card-2)", borderRadius: 12 }} />
+    );
   }
 
+  const investedColor = isDark ? COLOR_INVESTED_DARK : COLOR_INVESTED;
+
   return (
-    <div style={{ height: 260 }}>
+    <div style={{ height: 240 }}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-          <defs>
-            <linearGradient id="gradInvested" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#60a5fa" stopOpacity={0.35} />
-              <stop offset="95%" stopColor="#60a5fa" stopOpacity={0.03} />
-            </linearGradient>
-            <linearGradient id="gradGains" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#818cf8" stopOpacity={0.45} />
-              <stop offset="95%" stopColor="#818cf8" stopOpacity={0.04} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+        <BarChart
+          data={data}
+          margin={{ top: 4, right: 0, left: -16, bottom: 0 }}
+          maxBarSize={36}
+          barCategoryGap="28%"
+        >
           <XAxis
             dataKey="year"
-            tick={{ fontSize: 11, fill: "var(--text-3)" }}
+            tick={{ fontSize: 10, fill: "var(--text-3)" }}
             tickLine={false}
             axisLine={false}
-            tickFormatter={(v) => `Y${v}`}
+            tickFormatter={(v) => `${v}YR`}
           />
           <YAxis
-            tick={{ fontSize: 11, fill: "var(--text-3)" }}
+            tick={{ fontSize: 10, fill: "var(--text-3)" }}
             tickLine={false}
             axisLine={false}
             tickFormatter={(v) => formatCompact(v, currency)}
-            width={72}
+            width={60}
           />
-          <Tooltip content={<CustomTooltip currency={currency} />} />
-          <Legend
-            wrapperStyle={{ fontSize: 12, color: "var(--text-2)", paddingTop: 8 }}
-            iconType="circle"
-            iconSize={8}
+          <Tooltip
+            content={<CustomTooltip currency={currency} />}
+            cursor={{ fill: "var(--accent-light)", radius: 6 }}
           />
-          <Area
-            type="monotone"
-            dataKey="invested"
-            name="Invested"
-            stackId="1"
-            stroke="#60a5fa"
-            strokeWidth={2}
-            fill="url(#gradInvested)"
-          />
-          <Area
-            type="monotone"
-            dataKey="gains"
-            name="Gains"
-            stackId="1"
-            stroke="#818cf8"
-            strokeWidth={2}
-            fill="url(#gradGains)"
-          />
-        </AreaChart>
+
+          {/* Bottom bar: invested (dark teal) */}
+          <Bar dataKey="invested" stackId="a" radius={[0, 0, 6, 6]}>
+            {data.map((_, i) => (
+              <Cell key={i} fill={investedColor} />
+            ))}
+          </Bar>
+
+          {/* Top bar: gains (mint green) */}
+          <Bar dataKey="gains" stackId="a" radius={[6, 6, 0, 0]}>
+            {data.map((_, i) => (
+              <Cell key={i} fill={COLOR_GAINS} />
+            ))}
+          </Bar>
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );

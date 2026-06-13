@@ -21,14 +21,17 @@ export default function YearlyTable({ data, currency }: Props) {
       className="rounded-2xl overflow-hidden"
       style={{ border: "1px solid var(--border)", background: "var(--bg-card)" }}
     >
+      {/* Toggle header */}
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold transition-colors"
+        className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold transition-colors"
         style={{ color: "var(--text-2)", background: "var(--bg-card-2)" }}
       >
-        <span>Year-by-Year Breakdown</span>
-        <span className="flex items-center gap-1" style={{ color: "var(--accent)" }}>
-          {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        <span className="uppercase tracking-wide text-[10px]" style={{ color: "var(--text-3)" }}>
+          Year-by-Year Breakdown
+        </span>
+        <span className="flex items-center gap-1 text-xs" style={{ color: "var(--accent)" }}>
+          {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           {open ? "Collapse" : "Expand"}
         </span>
       </button>
@@ -38,11 +41,15 @@ export default function YearlyTable({ data, currency }: Props) {
           <table className="w-full text-xs">
             <thead>
               <tr style={{ background: "var(--bg-card-2)" }}>
-                {["Year", "Opening", "Contributed", "Interest", "Closing", "Total Gains"].map((h) => (
+                {["Yr", "Opening", "Added", "Interest", "Closing", "Total Gain"].map((h) => (
                   <th
                     key={h}
-                    className="px-3 py-2.5 text-left font-semibold"
-                    style={{ color: "var(--text-3)", borderBottom: "1px solid var(--border)" }}
+                    className="px-3 py-2 text-left font-semibold uppercase tracking-wide"
+                    style={{
+                      color: "var(--text-3)",
+                      fontSize: 10,
+                      borderBottom: "1px solid var(--border)",
+                    }}
                   >
                     {h}
                   </th>
@@ -58,23 +65,27 @@ export default function YearlyTable({ data, currency }: Props) {
                     borderBottom: "1px solid var(--border)",
                   }}
                 >
-                  <td className="px-3 py-2 font-mono font-semibold" style={{ color: "var(--accent)" }}>
+                  <td className="px-3 py-2 font-mono font-bold" style={{ color: "var(--accent)" }}>
                     {row.year}
                   </td>
                   <td className="px-3 py-2 font-mono" style={{ color: "var(--text-2)" }}>
                     {formatCompact(row.openingBalance, currency)}
                   </td>
-                  <td className="px-3 py-2 font-mono" style={{ color: "var(--blue)" }}>
+                  <td className="px-3 py-2 font-mono" style={{ color: "var(--text-2)" }}>
                     {formatCompact(row.contributions, currency)}
                   </td>
-                  <td className="px-3 py-2 font-mono" style={{ color: "var(--green)" }}>
+                  <td className="px-3 py-2 font-mono" style={{ color: "var(--mint)" }}>
                     +{formatCompact(Math.max(0, row.interest), currency)}
                   </td>
                   <td className="px-3 py-2 font-mono font-semibold" style={{ color: "var(--text-1)" }}>
                     {formatCompact(row.closingBalance, currency)}
                   </td>
-                  <td className="px-3 py-2 font-mono" style={{ color: row.totalGains >= 0 ? "var(--green)" : "var(--orange)" }}>
-                    {row.totalGains >= 0 ? "+" : ""}{formatCompact(row.totalGains, currency)}
+                  <td
+                    className="px-3 py-2 font-mono font-semibold"
+                    style={{ color: row.totalGains >= 0 ? "var(--mint)" : "var(--orange)" }}
+                  >
+                    {row.totalGains >= 0 ? "+" : ""}
+                    {formatCompact(row.totalGains, currency)}
                   </td>
                 </tr>
               ))}

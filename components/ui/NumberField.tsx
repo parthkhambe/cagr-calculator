@@ -75,34 +75,38 @@ export default function NumberField({
     }
   }, [inputValue, value, min, max, onChange]);
 
+  /* Badge label: "₹50L" for currency, "12 %" or "10 yrs" for others */
+  const badgeText = (() => {
+    if (showCompact && prefix) {
+      // formatCompact already includes the currency symbol — don't prepend prefix
+      return formatCompact(value, currency);
+    }
+    if (suffix) return `${value} ${suffix}`;
+    return String(value);
+  })();
+
   return (
-    <div className={`flex flex-col gap-2 ${className}`}>
-      <div className="flex items-center justify-between">
-        <label className="text-sm font-medium" style={{ color: "var(--text-2)" }}>
+    <div className={`flex flex-col gap-2.5 ${className}`}>
+      {/* Label row */}
+      <div className="flex items-center justify-between gap-2">
+        <label
+          className="text-xs font-medium lowercase tracking-wide"
+          style={{ color: "var(--text-3)" }}
+        >
           {label}
         </label>
-        {showCompact && !focused && (
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
-            style={{ background: "var(--accent-light)", color: "var(--accent)" }}>
-            {prefix}{formatCompact(value, currency)}{suffix && ` ${suffix}`}
-          </span>
-        )}
-      </div>
 
-      <div className="flex items-center gap-2">
-        {prefix && (
-          <span className="text-sm font-semibold shrink-0" style={{ color: "var(--text-2)" }}>
-            {prefix}
-          </span>
-        )}
+        {/* Editable badge */}
         <div
-          className="relative flex-1 flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-all"
+          className="flex items-center gap-1 px-3 py-1 rounded-xl cursor-text transition-all"
           style={{
-            background: "var(--bg-input)",
             border: `1.5px solid ${focused ? "var(--accent)" : "var(--border)"}`,
-            boxShadow: focused ? "0 0 0 3px var(--accent-light)" : "none",
+            background: focused ? "var(--bg-input)" : "transparent",
+            minWidth: 88,
           }}
+          onClick={() => inputRef.current?.focus()}
         >
+          {/* Hidden typed input — aligns right */}
           <input
             ref={inputRef}
             type="number"
@@ -113,17 +117,25 @@ export default function NumberField({
             min={min}
             max={max}
             step={step}
-            className="w-full bg-transparent outline-none font-mono"
-            style={{ color: "var(--text-1)" }}
+            className="bg-transparent outline-none text-right font-mono text-sm font-semibold w-full"
+            style={{
+              color: "var(--text-1)",
+              display: focused ? "block" : "none",
+            }}
           />
-          {suffix && (
-            <span className="shrink-0 ml-1 text-xs" style={{ color: "var(--text-3)" }}>
-              {suffix}
+          {/* Formatted display when not focused */}
+          {!focused && (
+            <span
+              className="text-sm font-semibold font-mono w-full text-right"
+              style={{ color: "var(--text-1)" }}
+            >
+              {badgeText}
             </span>
           )}
         </div>
       </div>
 
+      {/* Slider */}
       <input
         type="range"
         min={min}
@@ -136,7 +148,9 @@ export default function NumberField({
       />
 
       {hint && (
-        <p className="text-xs" style={{ color: "var(--text-3)" }}>{hint}</p>
+        <p className="text-xs" style={{ color: "var(--text-3)" }}>
+          {hint}
+        </p>
       )}
     </div>
   );
